@@ -73,6 +73,34 @@ class VideoPlayerQualityHandler {
         return qualities.sorted { $0.resolution.height < $1.resolution.height }
     }
 
+    /// The variant to play on its own when AVFoundation refuses a master
+    /// playlist whose variants play fine without it (see
+    /// VideoPlayerView.loadVariantFallback): the largest one that fits in
+    /// [maxSize], or the smallest when none fits. Fitting compares long side
+    /// with long side and short side with short side, so a portrait video
+    /// fits a landscape screen the way it is shown there.
+    ///
+    /// Nil when the master keeps its audio in a separate rendition
+    /// (`#EXT-X-MEDIA:TYPE=AUDIO`), since a variant played on its own would
+    /// have no sound, and when it lists no video variant.
+    static func fallbackVariant(in playlist: String, baseUrl: URL, maxSize: CGSize) -> URL? {
+        if playlist.range(of: "#EXT-X-MEDIA:[^\\r\\n]*TYPE=AUDIO", options: .regularExpression) != nil {
+            return nil
+        }
+
+        let variants = parseMasterPlaylist(playlist, baseUrl: baseUrl)
+        guard let smallest = variants.first else { return nil }
+
+        let maxLong = max(maxSize.width, maxSize.height)
+        let maxShort = min(maxSize.width, maxSize.height)
+        let fitting = variants.last { variant in
+            let size = variant.resolution
+            return max(size.width, size.height) <= maxLong && min(size.width, size.height) <= maxShort
+        }
+
+        return URL(string: (fitting ?? smallest).url)
+    }
+
     /// The video variants AVFoundation read from the master playlist, sorted
     /// by height (ascending). Audio-only variants are left out. The bitrate
     /// is the peak (the playlist's BANDWIDTH), which setQuality hands to
