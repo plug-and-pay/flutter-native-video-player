@@ -62,6 +62,7 @@ extension VideoPlayerView {
         let mediaInfo = arguments["mediaInfo"] as? [String: Any]
         let drmConfig = arguments["drmConfig"] as? [String: Any]
         let startAtMs = arguments["startAtMs"] as? Int ?? 0
+        let isVariantFallback = arguments[Self.variantFallbackKey] as? Bool ?? false
 
         // New media starts in Auto: clear any manual-quality pin so the
         // viewport cap (if configured) applies again.
@@ -85,6 +86,7 @@ extension VideoPlayerView {
         // Determine if this is likely an HLS stream
         let isHls = isHlsUrl(url)
         npLog("🎬 Loading video - URL: \(urlString), isHLS: \(isHls)")
+        canFallBackToVariant = isHls && drmConfig == nil && !isVariantFallback
 
         // The previous source's qualities must not answer getAvailableQualities
         // for this one (Dart asks right after the load returns).
@@ -357,6 +359,13 @@ extension VideoPlayerView {
                 result(nil)
 
             case .failed:
+                statusObserver?.invalidate()
+
+                if self.willFallBackToVariant(after: item) {
+                    self.loadVariantFallback(call: call, masterUrl: url, headers: headers, result: result)
+                    return
+                }
+
                 let error = item.error?.localizedDescription ?? "Unknown error"
                 result(FlutterError(code: "LOAD_ERROR", message: error, details: nil))
 

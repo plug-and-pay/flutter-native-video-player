@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.1] - 2026-12-03
+
+### Fixed
+- **iOS: HLS videos recorded in HDR on an iPhone no longer fail to load
+  with `CoreMediaErrorDomain error -12927`.** Some transcoders (Bunny Stream,
+  for one) turn such a recording into 8-bit H.264 but keep the HDR10 colour
+  tags, while the master playlist declares no `VIDEO-RANGE`. AVFoundation
+  then refuses the whole master, although each variant plays fine on its
+  own. When a master fails with -12927, the player now retries once with
+  one of its variants: the largest that fits the viewport cap or the
+  screen. The video plays at that fixed quality instead of not at all. The
+  first failure sends no `error` event; only a failed retry does. Masters
+  with a separate audio rendition and DRM loads are not retried, since a
+  lone variant would play without sound or licence.
+
 ## [1.10.0] - 2026-11-24
 
 ### Added

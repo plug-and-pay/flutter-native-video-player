@@ -145,6 +145,10 @@ extension VideoPlayerView {
                         sendEvent("isInitialized")
                     }
                 case .failed:
+                    if willFallBackToVariant(after: item) {
+                        break
+                    }
+
                     sendEvent("error", data: ["message": item.error?.localizedDescription ?? "Unknown"])
                 default: break
                 }

@@ -218,6 +218,11 @@ import QuartzCore
     // native controls.
     var hasCorrectedInitialLegibleSelection: Bool = false
 
+    // Whether the current load may retry with a single variant when
+    // AVFoundation refuses its HLS master (see loadVariantFallback): an HLS
+    // load without DRM that isn't that retry already.
+    var canFallBackToVariant: Bool = false
+
     // Store HDR setting
     var enableHDR: Bool = false
 
